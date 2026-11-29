@@ -14,7 +14,7 @@ const paths = {
   pen: '<path d="m4 20 1-5L16 4l4 4L9 19z"/>',
   eraser: '<path d="m8 20-5-5L15 3l6 6-9 11z"/>',
   bucket:
-    '<path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/>',
+    '<path d="M5 11l6-6 7 7-6 6-7-7z"/><path d="M9 3l3 3"/><path d="M18 14c1.5 2 2 3.2 2 4a2 2 0 0 1-4 0c0-.8.5-2 2-4z"/>',
   dot: '<circle cx="12" cy="12" r="5" fill="currentColor"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11.2V16h6v-1.8A6 6 0 0 0 12 3z"/>',
