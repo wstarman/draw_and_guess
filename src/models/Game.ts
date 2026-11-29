@@ -6,7 +6,7 @@ export class Game {
   static myNickname = ref('')
   static isHoster = ref(false) // b1 roomJoined
   static roomId = ref('') // b1 roomJoined
-  static countDown = ref(99) // seconds （updated by transport)
+  static countDown = ref(99) // seconds (updated by transport)
   static hintWord = ref('') // b5 hint
   static answer = ref('') // b10 roundEnd
   static wordChoices: Ref<string[]> = ref([]) // b4 wordChoices (drawer only)
