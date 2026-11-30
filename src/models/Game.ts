@@ -4,6 +4,7 @@ import { type Message, type Player, GameState } from './types'
 export class Game {
   static gameState: Ref<GameState> = ref(GameState.homepage) // b3 stateChanged, b10 roundEnd, b11 gameEnd
   static myNickname = ref('')
+  static myScore = ref(0)
   static isHoster = ref(false) // b1 roomJoined
   static roomId = ref('') // b1 roomJoined
   static countDown = ref(99) // seconds (updated by transport)
