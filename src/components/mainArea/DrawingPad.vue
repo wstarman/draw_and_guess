@@ -1,50 +1,86 @@
 <script setup lang="ts">
-// TODO: send the strokes to the other players
-
 import Icon from '@/components/Icon.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+// TODO: Import transport instance once your teammate exposes it (e.g. from Game.ts or a composable)
+// import { transport } from '@/models/Game'
 
-//brush Color and brush size
+// Brush colors and brush sizes
 const colors = ['#2d2a5e', '#ff5b5b', '#ffcd57', '#3cc98f', '#4a90ff', '#a47bf0']
 const sizes = [5, 10, 18]
 
-//ref HTML tag
+// Ref HTML tags
 const canvasEl = ref<HTMLCanvasElement | null>(null)
 const boardEl = ref<HTMLElement | null>(null)
 
-//Status of tools
+// Status of tools
 const currentTool = ref<'pen' | 'eraser' | 'bucket'>('pen')
 const currentColor = ref(colors[0])
 const sizeIndex = ref(0)
 
-//Control brush and drawing
+// Control brush and drawing
 let ctx: CanvasRenderingContext2D | null = null
 let isDrawing = false
 
-//Set up canvas
+// Batching buffer for network transmission (every 50ms per API spec)
+interface NormalizedPoint {
+  x: number
+  y: number
+}
+let pointBuffer: NormalizedPoint[] = []
+let flushTimer: ReturnType<typeof setInterval> | null = null
+
+// Convert pixel coordinates to 0..1 normalized ratio
+function toNormalizedPoint(x: number, y: number): NormalizedPoint {
+  const canvas = canvasEl.value!
+  return {
+    x: Number((x / canvas.width).toFixed(4)),
+    y: Number((y / canvas.height).toFixed(4)),
+  }
+}
+
+// Flush buffered points to backend via GameTransport
+function flushPoints() {
+  if (pointBuffer.length === 0 || currentTool.value === 'bucket') return
+
+  const payload = {
+    type: 'stroke' as const,
+    tool: currentTool.value, // 'pen' | 'eraser'
+    color: currentColor.value ?? '#2d2a5e',
+    size: sizes[sizeIndex.value] ?? 5,
+    points: [...pointBuffer],
+  }
+
+  pointBuffer = [] // Clear buffer after packaging
+
+  // TODO: Uncomment when GameTransport instance is ready
+  // transport.sendDraw(payload)
+  console.log('[sendDraw]', payload)
+}
+
+// Set up canvas
 function setupCanvasSize() {
   const canvas = canvasEl.value
   const board = boardEl.value
   if (!canvas || !board) return
 
-  //Save current drawing to a temporary canvas before resizing
+  // Save current drawing to a temporary canvas before resizing
   const tempCanvas = document.createElement('canvas')
   if (canvas.width > 0 && canvas.height > 0) {
     tempCanvas.width = canvas.width
     tempCanvas.height = canvas.height
     tempCanvas.getContext('2d')?.drawImage(canvas, 0, 0)
   }
-  //Set size of canvas = size of board
+
+  // Set size of canvas = size of board
   canvas.width = board.clientWidth
   canvas.height = board.clientHeight
 
-  //Initialize 2D context and restore saved drawing
+  // Initialize 2D context and restore saved drawing
   ctx = canvas.getContext('2d')
   if (ctx) {
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
 
-    //restore saved drawing
     if (tempCanvas.width > 0) {
       ctx.drawImage(tempCanvas, 0, 0)
     }
@@ -70,41 +106,49 @@ function updateBrushStyle() {
   }
 }
 
-//Pointer down: start drawing
+// Pointer down: start drawing
 function startDraw(e: PointerEvent) {
-  if (!ctx) return
+  if (!ctx || !canvasEl.value) return
   const [x, y] = getCoordinates(e)
-  // If the paint bucket tool is selected, apply the color immediately and exit the function (do not draw a line).
+
+  // If the paint bucket tool is selected, apply color immediately and exit
   if (currentTool.value === 'bucket') {
     floodFill(x, y, currentColor.value ?? '#2d2a5e')
-    //TODO: Send a 'fill' command, along with the coordinates (x, y) and color, to the backend.
+    // TODO: Send 'fill' command if added to API spec later
+    // transport.sendDraw({ type: 'fill', color: currentColor.value, point: toNormalizedPoint(x, y) })
     return
   }
 
   isDrawing = true
-  canvasEl.value!.setPointerCapture(e.pointerId) // Lock pointer capture so strokes don't break outside the canvas
+  canvasEl.value.setPointerCapture(e.pointerId)
 
   updateBrushStyle()
   ctx.beginPath()
   ctx.moveTo(x, y)
   ctx.lineTo(x + 0.1, y) // Draw a small dot on single click/tap
   ctx.stroke()
+
+  // Push starting points into buffer
+  pointBuffer.push(toNormalizedPoint(x, y), toNormalizedPoint(x + 0.1, y))
 }
 
-//Pointer move: draw stroke
+// Pointer move: draw stroke
 function draw(e: PointerEvent) {
-  if (!isDrawing || !ctx) return
+  if (!isDrawing || !ctx || !canvasEl.value) return
   const [x, y] = getCoordinates(e)
   updateBrushStyle()
   ctx.lineTo(x, y)
   ctx.stroke()
 
-  //TODO: connect to send coordinates (x,y) to backend
+  // Push coordinate into buffer (sent automatically every 50ms)
+  pointBuffer.push(toNormalizedPoint(x, y))
 }
 
-//Pointer up: stop drawing
+// Pointer up: stop drawing
 function stopDraw() {
+  if (!isDrawing) return
   isDrawing = false
+  flushPoints() // Send any remaining points immediately when lifting pointer
 }
 
 // Toolbar button handlers
@@ -112,20 +156,25 @@ function selectColor(color: string) {
   currentColor.value = color
   if (currentTool.value === 'eraser') {
     currentTool.value = 'pen'
-  } // if choose color -> switch to pen
+  }
 }
 
 function changeSize() {
-  sizeIndex.value = (sizeIndex.value + 1) % sizes.length //Cycle brush size index: 0 -> 1 -> 2 -> 0
+  sizeIndex.value = (sizeIndex.value + 1) % sizes.length
 }
 
 function clearBoard() {
   const canvas = canvasEl.value
   if (!canvas || !ctx) return
-  ctx.clearRect(0, 0, canvas.width, canvas.height) // clear canvas
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+  // Send clear command per API spec
+  // TODO: Uncomment when GameTransport instance is ready
+  // transport.sendDraw({ type: 'clear' })
+  console.log('[sendDraw]', { type: 'clear' })
 }
 
-//Convert a Hex color code into numerical [R, G, B, A] values.
+// Convert a Hex color code into numerical [R, G, B, A] values
 function hexToRgba(hex: string): [number, number, number, number] {
   const cleanHex = hex.replace('#', '')
   const r = parseInt(cleanHex.substring(0, 2), 16)
@@ -134,7 +183,7 @@ function hexToRgba(hex: string): [number, number, number, number] {
   return [r, g, b, 255]
 }
 
-//Flood fill for bucket
+// Flood fill for bucket
 function floodFill(startX: number, startY: number, fillColorHex: string) {
   const canvas = canvasEl.value
   if (!canvas || !ctx) return
@@ -150,22 +199,18 @@ function floodFill(startX: number, startY: number, fillColorHex: string) {
   const data = imageData.data
   const [fillR, fillG, fillB, fillA] = hexToRgba(fillColorHex)
 
-  // Read the original color at the clicked point
   const startPos = (y * width + x) * 4
   const startR = data[startPos]
   const startG = data[startPos + 1]
   const startB = data[startPos + 2]
   const startA = data[startPos + 3]
 
-  // If the color at the clicked point is already the same as the color to be poured, stop the operation.
   if (startR === fillR && startG === fillG && startB === fillB && startA === fillA) return
 
-  //check adjacent pixels that have the same color (BFS)
   const queue: [number, number][] = [[x, y]]
   const visited = new Uint8Array(width * height)
-
-  //Allow for a slight color variance (tolerance) to avoid leaving jagged white edges around the lines.
   const tolerance = 32
+
   function isMatch(pos: number) {
     return (
       Math.abs(data[pos]! - startR!) <= tolerance &&
@@ -203,9 +248,14 @@ onMounted(() => {
   setupCanvasSize()
   resizeObserver = new ResizeObserver(() => setupCanvasSize())
   if (boardEl.value) resizeObserver.observe(boardEl.value)
+
+  // Start 50ms flush interval for stroke batching
+  flushTimer = setInterval(flushPoints, 50)
 })
+
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
+  if (flushTimer) clearInterval(flushTimer)
 })
 </script>
 
