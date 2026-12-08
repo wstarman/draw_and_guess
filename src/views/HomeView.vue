@@ -39,32 +39,14 @@ function joinRoom() {
 function setTestData() {
     Game.hintWord.value = "a _ _ w _ r (6)";
     Game.answer.value = "answer";
-    Game.messages.value = [
-        {
-            sender: "aaa",
-            content: "answer",
-            isAnswer: true
-        }
+        Game.messages.value = [
+        { from: "aaa", text: "is it an apple?", kind: 'player' },
+        { text: "aaa guessed it!", kind: 'game' },
     ];
-    Game.players.value = [
-        {
-            nickname: "aaa",
-            score: 100,
-            isDrawer: true,
-            isMe: false,
-        },
-        {
-            nickname: "bbb",
-            score: 9999,
-            isDrawer: false,
-            isMe: true,
-        },
-        {
-            nickname: "ccc",
-            score: 0,
-            isDrawer: false,
-            isMe: false,
-        },
+        Game.players.value = [
+        { nickname: "aaa", score: 100, isDrawer: true, isHost: true, hasGuessed: false, rank: 2 },
+        { nickname: "bbb", score: 9999, isDrawer: false, isHost: false, hasGuessed: true, rank: 1 },
+        { nickname: "ccc", score: 0, isDrawer: false, isHost: false, hasGuessed: false, rank: 3 },
     ]
 }
 </script>
