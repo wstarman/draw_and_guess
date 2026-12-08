@@ -17,7 +17,7 @@ const avatars = [
     { emoji: '🐼', bg: '#e6e6f0' },
     { emoji: '🐸', bg: '#d9f2d0' },
 ]
-const avatarOf = (i: number) => avatars[i % avatars.length]
+const avatarOf = (i: number) => avatars[i % avatars.length]!
 
 function copyRoomId() {
     navigator.clipboard?.writeText(String(Game.roomId.value))
@@ -31,10 +31,10 @@ function copyRoomId() {
         </div>
 
         <div class="plist">
-            <div v-for="(player, i) in players" :key="player.nickname" class="player" :class="{ me: player.isMe }">
+            <div v-for="(player, i) in players" :key="i" class="player" :class="{ me: player.nickname.endsWith('你') }">
                 <div class="avatar" :style="{ background: avatarOf(i).bg }">{{ avatarOf(i).emoji }}</div>
                 <div class="pname">
-                    <b>{{ player.nickname }}{{ player.isMe ? ' (You)' : '' }}</b>
+                    <b>{{ player.nickname }}</b>
                     <small>{{ player.score }} pts</small>
                 </div>
                 <span class="tag" :class="{ on: player.isDrawer }">
