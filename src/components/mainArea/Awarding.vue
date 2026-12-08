@@ -10,7 +10,7 @@ const podium = computed(() => {
         if (!p) return null
         return {
             rank,
-            name: (rank === 0 ? '👑 ' : '') + (p.isMe ? 'You' : p.nickname),
+                        name: (rank === 0 ? '👑 ' : '') + p.nickname,
             score: p.score,
         }
     }
