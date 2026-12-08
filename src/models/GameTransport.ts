@@ -1,4 +1,4 @@
-import type { Stroke } from './types'
+import type { DrawAction } from './types'
 
 /**
  * Everything the UI can send TO the server.
@@ -21,11 +21,11 @@ export interface GameTransport {
   startGame(): void
 
   /** f4 — drawer only, picks one of the 3 choices from b4 */
-  selectWord(word: string): void
+  selectWord(index: number): void
 
   /** f5 — a chat line or a guess; the server decides if it is correct */
   sendChat(content: string): void
 
   /** f6 — one line segment, sent continuously while drawing */
-  sendDraw(stroke: Stroke): void
+  sendDraw(action: DrawAction): void
 }
