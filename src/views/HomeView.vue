@@ -3,11 +3,14 @@ import { ref } from 'vue'
 import Icon from '@/components/Icon.vue'
 import { Game } from '@/models/Game.ts'
 import { GameState } from '@/models/types.ts'
+import { NetManager } from '@/net/NetManager';
+import { registerHandlers } from '@/net/Handlers';
 
 const inputName = ref("");
-const inputRoomId = ref("")
+const inputRoomId = ref("");
 
 function createRoom() {
+    NetManager.send("Hello!", 123);
     if (inputName.value != "") {
         Game.myNickname.value = inputName.value;
     } else {
