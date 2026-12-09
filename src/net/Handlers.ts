@@ -1,6 +1,6 @@
 import { Game } from "@/models/Game";
 import { NetManager } from "./NetManager";
-import { parseNickname, type ChatReceivePayload, type DrawPayload, type ErrorPayload, type RoomJoinedPayload, type SelectingDrawerState, type SelectingGuesserState, type SelectingState, type StateChangedPayload, type UpdateHintPayload, type UpdatePlayersPayload, type WaitingState } from "./protocol";
+import { parseNickname, type ChatReceivePayload, type DrawPayload, type ErrorPayload, type ErrorCode, type RoomJoinedPayload, type SelectingDrawerState, type SelectingGuesserState, type SelectingState, type StateChangedPayload, type UpdateHintPayload, type UpdatePlayersPayload, type WaitingState } from "./protocol";
 import { GameState, type Player } from "@/models/types";
 
 export function registerHandlers(): void {
@@ -100,8 +100,19 @@ function handleChat(data: ChatReceivePayload): void {
     }
 }
 
+const errorText: Record<ErrorCode, string> = {
+    INVALID_ROOM_ID: "The room id must be 4 digits.",
+    ROOM_NOT_FOUND: "This room does not exist.",
+    ROOM_FULL: "This room is full (10 players).",
+    GAME_STARTED: "The game has already started.",
+    NICKNAME_INVALID: "The nickname must be 1 to 12 characters.",
+    NOT_HOST: "Only the host can start the game.",
+    NOT_ENOUGH_PLAYERS: "At least 2 players are needed to start.",
+};
+
 function handleError(data: ErrorPayload): void {
-    // TODO: show the error to the user
+    console.error("[server error]", data.code, data.message);
+    alert(data.message ?? errorText[data.code]);
 }
 
 function handleIncomingDraw(data: DrawPayload) {
