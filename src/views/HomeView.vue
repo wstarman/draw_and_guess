@@ -2,9 +2,7 @@
 import { ref } from 'vue'
 import Icon from '@/components/Icon.vue'
 import { Game } from '@/models/Game.ts'
-import { GameState } from '@/models/types.ts'
 import { NetManager } from '@/net/NetManager';
-
 const inputName = ref("");
 const inputRoomId = ref("");
 
@@ -17,7 +15,6 @@ function createRoom() {
         Game.myNickname.value = "player" + Math.floor(Math.random() * 10000)
     }
     NetManager.send("createRoom", { nickname: Game.myNickname.value });
-    Game.gameState.value = GameState.waitingRoom; // TODO: remove this
 }
 
 function joinRoom() {

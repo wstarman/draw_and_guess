@@ -17,7 +17,8 @@ export function registerHandlers(): void {
 function handleRoomJoined(data: RoomJoinedPayload): void {
     Game.isHoster.value = data.isHost;
     Game.roomId.value = data.roomId;
-    Game.players.value = data.players;
+    applyPlayers(data.players);
+    Game.gameState.value = GameState.waitingRoom;
 }
 
 // Sync player list and derive "me" (the backend appends "(You)" to my own nickname)
