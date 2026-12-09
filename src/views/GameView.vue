@@ -24,10 +24,6 @@ function changeState(state: GameState) {
 
 const stateName = computed(() => GameState[Game.gameState.value])
 
-const drawerName = computed(
-    () => Game.players.value.find(p => p.isDrawer)?.nickname ?? 'Someone'
-)
-
 // Title + hint in the top bar of the main area (per the design for each state)
 const topbar = computed(() => {
     switch (Game.gameState.value) {
@@ -38,11 +34,11 @@ const topbar = computed(() => {
         case GameState.drawing:
             return { title: 'You are drawing…', hint: Game.answer.value }
         case GameState.guessing:
-            return { title: `${drawerName.value} is drawing…`, hint: Game.hintWord.value }
+            return { title: `${Game.drawerNickname.value} is drawing…`, hint: Game.hintWord.value }
         case GameState.guessed:
             return { title: 'You guessed it!', hint: Game.answer.value }
         case GameState.waitingOtherSelecting:
-            return { title: `${drawerName.value} is picking a word…`, hint: '? ? ? ? ? ?' }
+            return { title: `${Game.drawerNickname.value} is picking a word…`, hint: '? ? ? ? ? ?' }
         case GameState.revealing:
             return { title: 'The word was…', hint: Game.answer.value }
         case GameState.awarding:

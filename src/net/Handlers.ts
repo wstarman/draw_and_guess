@@ -1,13 +1,108 @@
+import { Game } from "@/models/Game";
 import { NetManager } from "./NetManager";
-import type { ChatReceivePayload, DrawPayload, ErrorPayload, RoomJoinedPayload, StateChangedPayload, UpdateHintPayload, UpdatePlayersPayload } from "./protocol";
+import { parseNickname, type ChatReceivePayload, type DrawPayload, type ErrorPayload, type RoomJoinedPayload, type SelectingDrawerState, type SelectingGuesserState, type SelectingState, type StateChangedPayload, type UpdateHintPayload, type UpdatePlayersPayload, type WaitingState } from "./protocol";
+import { GameState, type Player } from "@/models/types";
 
 export function registerHandlers(): void {
     NetManager.on("Hello, Too!", (data) => { console.log(data) });
-    NetManager.on("roomJoined", (data: RoomJoinedPayload) => { });
-    NetManager.on("stateChanged", (data: StateChangedPayload) => { });
-    NetManager.on("updatePlayers", (data: UpdatePlayersPayload) => { });
-    NetManager.on("updateHint", (data: UpdateHintPayload) => { });
-    NetManager.on("draw", (data: DrawPayload) => { });
-    NetManager.on("chat", (data: ChatReceivePayload) => { });
-    NetManager.on("error", (data: ErrorPayload) => { });
+    NetManager.on("roomJoined", handleRoomJoined);
+    NetManager.on("stateChanged", handleStateChanged);
+    NetManager.on("updatePlayers", handleUpdatePlayers);
+    NetManager.on("updateHint", handleUpdateHint);
+    NetManager.on("draw", handleDraw);
+    NetManager.on("chat", handleChat);
+    NetManager.on("error", handleError);
+}
+
+function handleRoomJoined(data: RoomJoinedPayload): void {
+    Game.isHoster.value = data.isHost;
+    Game.roomId.value = data.roomId;
+    Game.players.value = data.players;
+}
+
+// Sync player list and derive "me" (the backend appends "(You)" to my own nickname)
+function applyPlayers(players: Player[]): void {
+    Game.players.value = players;
+
+    const me = players.find((p) => parseNickname(p.nickname).isSelf);
+    if (me) {
+        Game.myNickname.value = parseNickname(me.nickname).name;
+        Game.myScore.value = me.score;
+        Game.isHoster.value = me.isHost; // host may change when someone leaves
+    }
+}
+
+function handleStateChanged(data: StateChangedPayload): void {
+    // Fields shared by every state
+    Game.countDown.value = data.timer.remainingSec;
+    Game.round.value = data.round;
+    Game.hintWord.value = data.hint;
+    applyPlayers(data.players);
+    console.log("AAA");
+    switch (data.state) {
+        case "waiting":
+            Game.isDrawer.value = false;
+            Game.gameState.value = GameState.waitingRoom;
+            break;
+
+        case "selecting":
+
+            Game.isDrawer.value = data.isDrawer;
+            if (data.isDrawer) {
+                Game.wordChoices.value = data.wordChoices.map((c) => c.word);
+                Game.gameState.value = GameState.selecting;
+            } else {
+                Game.drawerNickname.value = data.drawerNickname;
+                Game.gameState.value = GameState.waitingOtherSelecting
+            }
+            break;
+
+        case "drawing":
+            Game.isDrawer.value = data.isDrawer;
+            Game.gameState.value = data.isDrawer ? GameState.drawing : GameState.guessing;
+            break;
+
+        case "settling":
+            Game.scoreDeltas.value = data.scores;
+            Game.gameState.value = GameState.revealing; // drawer's canvas closes with the state change
+            Game.answer.value = data.answer;
+            break;
+
+        case "awarding":
+            Game.ranking.value = data.ranking;
+            Game.gameState.value = GameState.awarding;
+            break;
+    }
+}
+
+function handleUpdatePlayers(data: UpdatePlayersPayload): void {
+    // TODO: overwrite the local player list
+}
+
+function handleUpdateHint(data: UpdateHintPayload): void {
+    Game.hintWord.value = data.hint;
+}
+
+function handleDraw(data: DrawPayload): void {
+    handleIncomingDraw(data);
+}
+
+function handleChat(data: ChatReceivePayload): void {
+    if (data.kind == "game") {
+        if (data.text.startsWith("answer:")) {
+            Game.answer.value = data.text.slice("answer:".length);
+            if (Game.gameState.value == GameState.guessing) {
+                Game.gameState.value = GameState.guessed
+            }
+        }
+    }
+    // TODO: append the message to the chat log
+}
+
+function handleError(data: ErrorPayload): void {
+    // TODO: show the error to the user
+}
+
+function handleIncomingDraw(data: DrawPayload) {
+    throw new Error("Function not implemented.");
 }

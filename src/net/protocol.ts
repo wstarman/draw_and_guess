@@ -6,14 +6,12 @@
 
 // ───────────────────────── Common types ─────────────────────────
 
-export type GameState =
+export type ServerGameState =
     | "waiting"
     | "selecting"
     | "drawing"
     | "settling" // currently "revealing" on the frontend (rename suggested)
     | "awarding";
-
-export type Round = 1 | 2;
 
 /** (proposed) Final values are defined by the backend protocol/types.ts. */
 export type ErrorCode =
@@ -31,8 +29,8 @@ export interface TimerInfo {
 }
 
 /**
- * No player id exists. The backend appends "你" to the receiver's own
- * nickname (e.g. "小明你"), so the frontend never needs to match by name.
+ * No player id exists. The backend appends "(You)" to the receiver's own
+ * nickname (e.g. "小明(You)"), so the frontend never needs to match by name.
  */
 export interface Player {
     nickname: string; // max 12 chars, duplicates allowed
@@ -134,9 +132,9 @@ export interface ChatReceivePayload {
 
 /** Fields shared by every stateChanged packet. */
 interface StateBase {
-    state: GameState;
+    state: ServerGameState;
     timer: TimerInfo; // always present
-    round: Round;
+    round: number;
     hint: string;
     players: Player[]; // full list
 }
@@ -178,6 +176,7 @@ export interface ScoreDelta {
 export interface SettlingState extends StateBase {
     state: "settling";
     scores: ScoreDelta[];
+    answer: string;
     /** Only sent to the drawer. */
     canvas?: "close";
 }
@@ -237,7 +236,7 @@ export const MAX_PLAYERS = 10;
 export const TOTAL_ROUNDS = 2;
 
 /** The backend appends this suffix to the receiver's own nickname. */
-const SELF_SUFFIX = "你";
+const SELF_SUFFIX = "(You)";
 
 /** Returns display info for a nickname received from the server. */
 export function parseNickname(raw: string): { name: string; isSelf: boolean } {

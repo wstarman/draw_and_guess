@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from '@/components/Icon.vue'
+import { NetManager } from '@/net/NetManager'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 // TODO: Import transport instance once your teammate exposes it (e.g. from Game.ts or a composable)
 // import { transport } from '@/models/Game'
@@ -54,7 +55,7 @@ function flushPoints() {
 
     // TODO: Uncomment when GameTransport instance is ready
     // transport.sendDraw(payload)
-    console.log('[sendDraw]', payload)
+    NetManager.send("draw", payload);
 }
 
 // Set up canvas

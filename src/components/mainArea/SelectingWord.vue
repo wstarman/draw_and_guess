@@ -2,14 +2,14 @@
 import { computed } from 'vue';
 import { Game } from '@/models/Game';
 import { GameState } from '@/models/types';
+import { NetManager } from '@/net/NetManager';
 
 // TODO: get the real 3 word choices from the server
 // For now the first choice is Game.answer and the other two are placeholder words
-const words = computed(() => [Game.answer.value, 'rocket', 'banana'])
+const words = Game.wordChoices;
 
-function pickWord(_word: string) {
-    // TODO: tell the server which word was picked
-    Game.gameState.value = GameState.drawing;
+function pickWord(index: number) {
+    NetManager.send("selectWord", { index: index + 1 })
 }
 </script>
 
@@ -17,7 +17,7 @@ function pickWord(_word: string) {
     <div class="board center">
         <h1>Choose what you want to draw</h1>
         <div class="words">
-            <button v-for="word in words" :key="word" class="word" @click="pickWord(word)">
+            <button v-for="(word, index) in words" :key="word" class="word" @click="pickWord(index)">
                 {{ word }}
             </button>
         </div>

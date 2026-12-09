@@ -10,31 +10,29 @@ const inputRoomId = ref("");
 
 function createRoom() {
     NetManager.send("Hello!", 123);
+
     if (inputName.value != "") {
         Game.myNickname.value = inputName.value;
     } else {
         Game.myNickname.value = "player" + Math.floor(Math.random() * 10000)
     }
-    // TODO: really start a game
-    Game.isHoster.value = true;
-    Game.gameState.value = GameState.waitingRoom;
-    Game.roomId.value = String(Math.floor(Math.random() * 10000));
-    setTestData();
+    NetManager.send("createRoom", { nickname: Game.myNickname.value });
+    Game.gameState.value = GameState.waitingRoom; // TODO: remove this
 }
 
 function joinRoom() {
-    // TODO: really join a game
-    if (inputRoomId.value !== "") {
-        Game.gameState.value = GameState.waitingRoom;
-    }
     if (inputName.value != "") {
         Game.myNickname.value = inputName.value;
     } else {
         Game.myNickname.value = "player" + Math.floor(Math.random() * 10000)
     }
+    if (inputRoomId.value !== "" && inputRoomId.value.length == 4 && !Number.isNaN(Number(inputRoomId.value))) {
+        NetManager.send("joinRoom", {
+            nickname: Game.myNickname.value,
+            roomId: inputRoomId.value
+        });
+    }
     Game.isHoster.value = false;
-    Game.roomId.value = inputRoomId.value;
-    setTestData();
 }
 
 // TODO: remove this this for testing only

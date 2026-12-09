@@ -31,7 +31,8 @@ function copyRoomId() {
         </div>
 
         <div class="plist">
-            <div v-for="(player, i) in players" :key="i" class="player" :class="{ me: player.nickname.endsWith('你') }">
+            <div v-for="(player, i) in players" :key="i" class="player"
+                :class="{ me: player.nickname.endsWith('(You)') }">
                 <div class="avatar" :style="{ background: avatarOf(i).bg }">{{ avatarOf(i).emoji }}</div>
                 <div class="pname">
                     <b>{{ player.nickname }}</b>
