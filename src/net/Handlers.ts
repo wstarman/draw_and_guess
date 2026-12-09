@@ -76,7 +76,11 @@ function handleStateChanged(data: StateChangedPayload): void {
 }
 
 function handleUpdatePlayers(data: UpdatePlayersPayload): void {
-    // TODO: overwrite the local player list
+    applyPlayers(data.players);
+    const me = data.players.find((p) => parseNickname(p.nickname).isSelf);
+    if (me?.hasGuessed && Game.gameState.value === GameState.guessing) {
+        Game.gameState.value = GameState.guessed;
+    }
 }
 
 function handleUpdateHint(data: UpdateHintPayload): void {
