@@ -4,7 +4,6 @@ import Icon from '@/components/Icon.vue'
 import { Game } from '@/models/Game.ts'
 import { GameState } from '@/models/types.ts'
 import { NetManager } from '@/net/NetManager';
-import { registerHandlers } from '@/net/Handlers';
 
 const inputName = ref("");
 const inputRoomId = ref("");
@@ -42,11 +41,11 @@ function joinRoom() {
 function setTestData() {
     Game.hintWord.value = "a _ _ w _ r (6)";
     Game.answer.value = "answer";
-        Game.messages.value = [
+    Game.messages.value = [
         { from: "aaa", text: "is it an apple?", kind: 'player' },
         { text: "aaa guessed it!", kind: 'game' },
     ];
-        Game.players.value = [
+    Game.players.value = [
         { nickname: "aaa", score: 100, isDrawer: true, isHost: true, hasGuessed: false, rank: 2 },
         { nickname: "bbb", score: 9999, isDrawer: false, isHost: false, hasGuessed: true, rank: 1 },
         { nickname: "ccc", score: 0, isDrawer: false, isHost: false, hasGuessed: false, rank: 3 },

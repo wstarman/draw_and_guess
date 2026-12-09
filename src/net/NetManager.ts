@@ -1,4 +1,14 @@
 import { EventManager } from "./EventManager";
+import type {
+    ClientToServerEvents,
+    ServerToClientEvents,
+} from "./protocol";
+
+/** Events whose payload is `undefined` can be sent without a data argument. */
+type SendArgs<K extends keyof ClientToServerEvents> =
+    ClientToServerEvents[K] extends undefined
+    ? [event: K]
+    : [event: K, data: ClientToServerEvents[K]];
 
 export class NetManager {
     static socket = new WebSocket("ws://localhost:8765");
@@ -11,9 +21,10 @@ export class NetManager {
 
         NetManager.socket.onmessage = (event: MessageEvent) => {
             try {
+                // Envelope: { event, data }
                 const message = JSON.parse(event.data);
-                console.log("Received:", event);
-                this.events.emit(message.event, message.data);
+                console.log("Received:", message);
+                NetManager.events.emit(message.event, message.data);
             } catch (error) {
                 console.error("Invalid WebSocket message:", error);
             }
@@ -28,23 +39,27 @@ export class NetManager {
         };
     }
 
-    static async send(event: string, data: any,): Promise<void> {
+    static async send<K extends keyof ClientToServerEvents>(
+        ...args: SendArgs<K>
+    ): Promise<void> {
+        const [event, data] = args as [K, ClientToServerEvents[K]?];
         await NetManager.waitForConnection();
         console.log("Send:", event, data);
-        this.socket.send(JSON.stringify(
-            {
-                event,
-                data
-            }
-        ));
+        NetManager.socket.send(JSON.stringify({ event, data }));
     }
 
-    static on<T = any>(event: string, callback: (data: T) => void) {
-        this.events.on(event, callback);
+    static on<K extends keyof ServerToClientEvents>(
+        event: K,
+        callback: (data: ServerToClientEvents[K]) => void
+    ): void {
+        NetManager.events.on<ServerToClientEvents[K]>(event, callback);
     }
 
-    static off(event: string, callback: (data: any) => void) {
-        this.events.off(event, callback);
+    static off<K extends keyof ServerToClientEvents>(
+        event: K,
+        callback: (data: ServerToClientEvents[K]) => void
+    ): void {
+        NetManager.events.off(event, callback);
     }
 
     private static async waitForConnection(): Promise<void> {
@@ -65,11 +80,9 @@ export class NetManager {
 
         await new Promise<void>((resolve, reject) => {
             socket.addEventListener("open", () => resolve(), { once: true });
-
             socket.addEventListener("error", () => {
                 reject(new Error("WebSocket connection failed"));
             }, { once: true });
-
             socket.addEventListener("close", () => {
                 reject(new Error("WebSocket closed before connection"));
             }, { once: true });
@@ -77,3 +90,20 @@ export class NetManager {
     }
 }
 
+/* Usage example:
+ *
+ * NetManager.send("joinRoom", { nickname: "小明", roomId: "0042" });
+ * NetManager.send("startGame");
+ *
+ * NetManager.on("stateChanged", (p) => {
+ *     switch (p.state) {
+ *         case "selecting":
+ *             if (p.isDrawer) showWordChoices(p.wordChoices);
+ *             else showWaiting(p.drawerNickname);
+ *             break;
+ *         case "awarding":
+ *             showRanking(p.ranking);
+ *             break;
+ *     }
+ * });
+ */
