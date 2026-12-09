@@ -1,6 +1,6 @@
 import { Game } from "@/models/Game";
 import { NetManager } from "./NetManager";
-import { parseNickname, type ChatReceivePayload, type DrawPayload, type ErrorPayload, type RoomJoinedPayload, type SelectingDrawerState, type SelectingGuesserState, type SelectingState, type StateChangedPayload, type UpdateHintPayload, type UpdatePlayersPayload, type WaitingState } from "./protocol";
+import { parseNickname, type ChatReceivePayload, type DrawPayload, type ErrorPayload, type ErrorCode, type RoomJoinedPayload, type SelectingDrawerState, type SelectingGuesserState, type SelectingState, type StateChangedPayload, type UpdateHintPayload, type UpdatePlayersPayload, type WaitingState } from "./protocol";
 import { GameState, type Player } from "@/models/types";
 
 export function registerHandlers(): void {
@@ -17,7 +17,8 @@ export function registerHandlers(): void {
 function handleRoomJoined(data: RoomJoinedPayload): void {
     Game.isHoster.value = data.isHost;
     Game.roomId.value = data.roomId;
-    Game.players.value = data.players;
+    applyPlayers(data.players);
+    Game.gameState.value = GameState.waitingRoom;
 }
 
 // Sync player list and derive "me" (the backend appends "(You)" to my own nickname)
@@ -76,7 +77,11 @@ function handleStateChanged(data: StateChangedPayload): void {
 }
 
 function handleUpdatePlayers(data: UpdatePlayersPayload): void {
-    // TODO: overwrite the local player list
+    applyPlayers(data.players);
+    const me = data.players.find((p) => parseNickname(p.nickname).isSelf);
+    if (me?.hasGuessed && Game.gameState.value === GameState.guessing) {
+        Game.gameState.value = GameState.guessed;
+    }
 }
 
 function handleUpdateHint(data: UpdateHintPayload): void {
@@ -88,19 +93,27 @@ function handleDraw(data: DrawPayload): void {
 }
 
 function handleChat(data: ChatReceivePayload): void {
-    if (data.kind == "game") {
-        if (data.text.startsWith("answer:")) {
-            Game.answer.value = data.text.slice("answer:".length);
-            if (Game.gameState.value == GameState.guessing) {
-                Game.gameState.value = GameState.guessed
-            }
-        }
+    Game.messages.value.push(data);
+
+    // The answer is announced as a game message, e.g. "answer:apple"
+    if (data.kind === "game" && data.text.startsWith("answer:")) {
+        Game.answer.value = data.text.slice("answer:".length);
     }
-    // TODO: append the message to the chat log
 }
 
+const errorText: Record<ErrorCode, string> = {
+    INVALID_ROOM_ID: "The room id must be 4 digits.",
+    ROOM_NOT_FOUND: "This room does not exist.",
+    ROOM_FULL: "This room is full (10 players).",
+    GAME_STARTED: "The game has already started.",
+    NICKNAME_INVALID: "The nickname must be 1 to 12 characters.",
+    NOT_HOST: "Only the host can start the game.",
+    NOT_ENOUGH_PLAYERS: "At least 2 players are needed to start.",
+};
+
 function handleError(data: ErrorPayload): void {
-    // TODO: show the error to the user
+    console.error("[server error]", data.code, data.message);
+    alert(data.message ?? errorText[data.code]);
 }
 
 function handleIncomingDraw(data: DrawPayload) {
