@@ -11,21 +11,21 @@ import type { DrawAction } from './types'
  * Swapping FakeTransport for the real socket is a one-line change.
  */
 export interface GameTransport {
-  /** f1 */
-  createRoom(nickname: string): void
+    /** f1 */
+    createRoom(nickname: string): void
 
-  /** f2 */
-  joinRoom(nickname: string, roomId: string): void
+    /** f2 */
+    joinRoom(nickname: string, roomId: string): void
 
-  /** f3 — host only. The server knows which room from the connection. */
-  startGame(): void
+    /** f3 — host only. The server knows which room from the connection. */
+    startGame(): void
 
-  /** f4 — drawer only, picks one of the 3 choices from b4 */
-  selectWord(index: number): void
+    /** f4 — drawer only, picks one of the 3 choices from b4 */
+    selectWord(index: number): void
 
-  /** f5 — a chat line or a guess; the server decides if it is correct */
-  sendChat(content: string): void
+    /** f5 — a chat line or a guess; the server decides if it is correct */
+    sendChat(content: string): void
 
-  /** f6 — one line segment, sent continuously while drawing */
-  sendDraw(action: DrawAction): void
+    /** f6 — one line segment, sent continuously while drawing */
+    sendDraw(action: DrawAction): void
 }
