@@ -92,15 +92,12 @@ function handleDraw(data: DrawPayload): void {
 }
 
 function handleChat(data: ChatReceivePayload): void {
-    if (data.kind == "game") {
-        if (data.text.startsWith("answer:")) {
-            Game.answer.value = data.text.slice("answer:".length);
-            if (Game.gameState.value == GameState.guessing) {
-                Game.gameState.value = GameState.guessed
-            }
-        }
+    Game.messages.value.push(data);
+
+    // The answer is announced as a game message, e.g. "answer:apple"
+    if (data.kind === "game" && data.text.startsWith("answer:")) {
+        Game.answer.value = data.text.slice("answer:".length);
     }
-    // TODO: append the message to the chat log
 }
 
 function handleError(data: ErrorPayload): void {
