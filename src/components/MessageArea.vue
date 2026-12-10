@@ -1,20 +1,18 @@
 <script setup lang="ts">
 import Icon from '@/components/Icon.vue'
 import { Game } from '@/models/Game'
+import { NetManager } from '@/net/NetManager'
 import { nextTick, ref, watch } from 'vue'
 
 const messages = ref(Game.messages)
 const inputMessage = ref('')
 const listEl = ref<HTMLElement | null>(null)
 
-// TODO: Really send the message
+// The server sends the message back to everyone (including me), so handleChat adds it to the list
 function sendMessage() {
-    if (inputMessage.value.trim() === '') return
-    Game.messages.value.push({
-        from: Game.myNickname.value,
-        text: inputMessage.value,
-        kind: 'player',
-    })
+    const text = inputMessage.value.trim()
+    if (text === '') return
+    NetManager.send('chat', { text })
     inputMessage.value = ''
 }
 

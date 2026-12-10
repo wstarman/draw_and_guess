@@ -1,5 +1,6 @@
 import { Game } from "@/models/Game";
 import { NetManager } from "./NetManager";
+import { bus } from "@/models/bus";
 import { parseNickname, type ChatReceivePayload, type DrawPayload, type ErrorPayload, type ErrorCode, type RoomJoinedPayload, type SelectingDrawerState, type SelectingGuesserState, type SelectingState, type StateChangedPayload, type UpdateHintPayload, type UpdatePlayersPayload, type WaitingState } from "./protocol";
 import { GameState, type Player } from "@/models/types";
 
@@ -102,7 +103,7 @@ function handleUpdateHint(data: UpdateHintPayload): void {
 }
 
 function handleDraw(data: DrawPayload): void {
-    handleIncomingDraw(data);
+    bus.emit("draw", data);
 }
 
 function handleChat(data: ChatReceivePayload): void {
@@ -127,8 +128,4 @@ const errorText: Record<ErrorCode, string> = {
 function handleError(data: ErrorPayload): void {
     console.error("[server error]", data.code, data.message);
     alert(data.message ?? errorText[data.code]);
-}
-
-function handleIncomingDraw(data: DrawPayload) {
-    throw new Error("Function not implemented.");
 }

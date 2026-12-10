@@ -2,34 +2,32 @@ import type { GameTransport } from '@/models/GameTransport'
 import type { DrawAction } from '@/models/types'
 import { NetManager } from './NetManager'
 
-export class SocketTransport implements GameTransport {
-  private send(event: string, data: unknown): void {
-    NetManager.send(event, data).catch((err) => {
-      console.error(`[SocketTransport] failed to send ${event}:`, err)
-    })
-  }
+function logError(err: unknown): void {
+  console.error('[SocketTransport] failed to send:', err)
+}
 
+export class SocketTransport implements GameTransport {
   createRoom(nickname: string): void {
-    this.send('createRoom', { nickname })
+    NetManager.send('createRoom', { nickname }).catch(logError)
   }
 
   joinRoom(nickname: string, roomId: string): void {
-    this.send('joinRoom', { nickname, roomId })
+    NetManager.send('joinRoom', { nickname, roomId }).catch(logError)
   }
 
   startGame(): void {
-    this.send('startGame', {})
+    NetManager.send('startGame').catch(logError)
   }
 
   selectWord(index: number): void {
-    this.send('selectWord', { index })
+    NetManager.send('selectWord', { index }).catch(logError)
   }
 
   sendChat(content: string): void {
-    this.send('chat', { text: content })
+    NetManager.send('chat', { text: content }).catch(logError)
   }
 
   sendDraw(action: DrawAction): void {
-    this.send('draw', action)
+    NetManager.send('draw', action).catch(logError)
   }
 }

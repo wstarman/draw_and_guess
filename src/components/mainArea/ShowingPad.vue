@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Game } from '@/models/Game'
+import { bus } from '@/models/bus'
 import { GameState } from '@/models/types'
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
@@ -185,14 +186,12 @@ onMounted(() => {
     setupCanvasSize()
     resizeObserver = new ResizeObserver(() => setupCanvasSize())
     if (boardEl.value) resizeObserver.observe(boardEl.value)
-
-    // TODO: Connect to Game.ts or transport listener when your teammate adds the incoming draw stream
-    // Example:
-    // Game.onDrawReceived = handleIncomingDraw
+    bus.on('draw', handleIncomingDraw)
 })
 
 onBeforeUnmount(() => {
     resizeObserver?.disconnect()
+    bus.off('draw', handleIncomingDraw)
 })
 
 // Expose handleIncomingDraw so parent components or Game.ts can call it directly if needed
