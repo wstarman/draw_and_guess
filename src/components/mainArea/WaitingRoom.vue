@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Game } from '@/models/Game';
-import { GameState } from '@/models/types';
+import { NetManager } from '@/net/NetManager';
 
+// The server answers with stateChanged(selecting), which switches the screen
 function startGame() {
-    // TODO: really start a game
-    Game.gameState.value = GameState.drawing;
+    NetManager.send('startGame');
 }
 </script>
 
