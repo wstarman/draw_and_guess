@@ -4,7 +4,6 @@ import { parseNickname, type ChatReceivePayload, type DrawPayload, type ErrorPay
 import { GameState, type Player } from "@/models/types";
 
 export function registerHandlers(): void {
-    NetManager.on("Hello, Too!", (data) => { console.log(data) });
     NetManager.on("roomJoined", handleRoomJoined);
     NetManager.on("stateChanged", handleStateChanged);
     NetManager.on("updatePlayers", handleUpdatePlayers);
@@ -33,9 +32,23 @@ function applyPlayers(players: Player[]): void {
     }
 }
 
+let countdownTimer: ReturnType<typeof setInterval> | undefined;
+// The server sends the remaining seconds once per state; count down locally until the next one
+function startCountdown(seconds: number): void {
+    const endAt = Date.now() + seconds * 1000;
+    Game.countDown.value = seconds;
+
+    clearInterval(countdownTimer);
+    countdownTimer = setInterval(() => {
+        const left = Math.ceil((endAt - Date.now()) / 1000);
+        Game.countDown.value = Math.max(0, left);
+        if (left <= 0) clearInterval(countdownTimer);
+    }, 250);
+}
+
 function handleStateChanged(data: StateChangedPayload): void {
     // Fields shared by every state
-    Game.countDown.value = data.timer.remainingSec;
+    startCountdown(data.timer.remainingSec);
     Game.round.value = data.round;
     Game.hintWord.value = data.hint;
     applyPlayers(data.players);
