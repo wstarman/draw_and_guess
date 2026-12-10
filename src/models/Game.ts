@@ -8,7 +8,7 @@ export class Game {
     static myScore = ref(0)
     static isHoster = ref(false) // b1 roomJoined
     static roomId = ref('') // b1 roomJoined
-    static countDown = ref(99) // seconds (updated by transport)
+    static countDown = ref(0)  // seconds, counted down locally by startCountdown in Handlers.ts
     static hintWord = ref('The_placeholder_hint') // b5 hint
     static answer = ref('The_placeholder_answer') // b10 roundEnd
     static wordChoices: Ref<string[]> = ref(['1', '2', '3']) // b4 wordChoices (drawer only)
