@@ -7,8 +7,6 @@ const inputName = ref("");
 const inputRoomId = ref("");
 
 function createRoom() {
-    NetManager.send("Hello!", 123);
-
     if (inputName.value != "") {
         Game.myNickname.value = inputName.value;
     } else {

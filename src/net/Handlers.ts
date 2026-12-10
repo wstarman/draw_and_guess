@@ -4,7 +4,6 @@ import { parseNickname, type ChatReceivePayload, type DrawPayload, type ErrorPay
 import { GameState, type Player } from "@/models/types";
 
 export function registerHandlers(): void {
-    NetManager.on("Hello, Too!", (data) => { console.log(data) });
     NetManager.on("roomJoined", handleRoomJoined);
     NetManager.on("stateChanged", handleStateChanged);
     NetManager.on("updatePlayers", handleUpdatePlayers);
