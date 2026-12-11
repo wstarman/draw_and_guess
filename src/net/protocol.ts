@@ -216,6 +216,7 @@ export type StateChangedPayload =
 export interface ClientToServerEvents {
     createRoom: CreateRoomPayload;
     joinRoom: JoinRoomPayload;
+    disconnect: undefined;
     startGame: StartGamePayload;
     selectWord: SelectWordPayload;
     draw: DrawPayload;

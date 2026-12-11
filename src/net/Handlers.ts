@@ -6,12 +6,19 @@ import { GameState, type Player } from "@/models/types";
 
 export function registerHandlers(): void {
     NetManager.on("roomJoined", handleRoomJoined);
-    NetManager.on("stateChanged", handleStateChanged);
-    NetManager.on("updatePlayers", handleUpdatePlayers);
-    NetManager.on("updateHint", handleUpdateHint);
-    NetManager.on("draw", handleDraw);
-    NetManager.on("chat", handleChat);
+    NetManager.on("stateChanged", whileInRoom(handleStateChanged));
+    NetManager.on("updatePlayers", whileInRoom(handleUpdatePlayers));
+    NetManager.on("updateHint", whileInRoom(handleUpdateHint));
+    NetManager.on("draw", whileInRoom(handleDraw));
+    NetManager.on("chat", whileInRoom(handleChat));
     NetManager.on("error", handleError);
+}
+
+// Room updates already in transit can still arrive after leaving.
+function whileInRoom<T>(handler: (data: T) => void): (data: T) => void {
+    return (data) => {
+        if (Game.roomId.value) handler(data);
+    };
 }
 
 function handleRoomJoined(data: RoomJoinedPayload): void {
@@ -34,16 +41,22 @@ function applyPlayers(players: Player[]): void {
 }
 
 let countdownTimer: ReturnType<typeof setInterval> | undefined;
+
+export function stopCountdown(): void {
+    clearInterval(countdownTimer);
+    countdownTimer = undefined;
+}
+
 // The server sends the remaining seconds once per state; count down locally until the next one
 function startCountdown(seconds: number): void {
     const endAt = Date.now() + seconds * 1000;
     Game.countDown.value = seconds;
 
-    clearInterval(countdownTimer);
+    stopCountdown();
     countdownTimer = setInterval(() => {
         const left = Math.ceil((endAt - Date.now()) / 1000);
         Game.countDown.value = Math.max(0, left);
-        if (left <= 0) clearInterval(countdownTimer);
+        if (left <= 0) stopCountdown();
     }, 250);
 }
 

@@ -20,4 +20,22 @@ export class Game {
     static drawerNickname = ref('The_placeholder_drawer')                      // shown to guessers while selecting
     static scoreDeltas: Ref<ScoreDelta[]> = ref([])      // settling score table, not used now
     static ranking: Ref<RankingEntry[]> = ref([])        // awarding ranking, not used now
+
+    static resetRoom(): void {
+        Game.roomId.value = ''
+        Game.isHoster.value = false
+        Game.myScore.value = 0
+        Game.countDown.value = 0
+        Game.hintWord.value = ''
+        Game.answer.value = ''
+        Game.wordChoices.value = []
+        Game.messages.value = []
+        Game.players.value = []
+        Game.round.value = 1
+        Game.isDrawer.value = false
+        Game.drawerNickname.value = ''
+        Game.scoreDeltas.value = []
+        Game.ranking.value = []
+        Game.gameState.value = GameState.homepage
+    }
 }

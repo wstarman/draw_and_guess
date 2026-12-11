@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import DrawingPad from '@/components/mainArea/DrawingPad.vue';
 import MessageArea from '@/components/MessageArea.vue';
 import PlayerList from '@/components/PlayerList.vue';
@@ -13,9 +13,29 @@ import ShowingPad from '@/components/mainArea/ShowingPad.vue';
 import WaitingOtherSelecting from '@/components/mainArea/WaitingOtherSelecting.vue';
 import Revealing from '@/components/mainArea/Revealing.vue';
 import SelectingWord from '@/components/mainArea/SelectingWord.vue';
+import { stopCountdown } from '@/net/Handlers';
+import { NetManager } from '@/net/NetManager';
 
-function backToHome() {
-    Game.gameState.value = GameState.homepage;
+const isLeaving = ref(false);
+const leaveFailed = ref(false);
+
+async function leaveRoom() {
+    if (isLeaving.value) return;
+
+    isLeaving.value = true;
+    leaveFailed.value = false;
+    try {
+        await NetManager.send('disconnect');
+    } catch (error) {
+        console.error('Failed to send disconnect:', error);
+        leaveFailed.value = true;
+        return;
+    } finally {
+        isLeaving.value = false;
+    }
+
+    stopCountdown();
+    Game.resetRoom();
 }
 
 function changeState(state: GameState) {
@@ -54,9 +74,12 @@ const topbar = computed(() => {
         <div class="header">
             <h1 class="logo"><span class="draw">Draw</span> and <span class="guess">Guess</span></h1>
             <StatusBar />
-            <button @click="backToHome" class="back pill">
-                <Icon name="exit" /> Back to home
+            <button @click="leaveRoom" :disabled="isLeaving" class="back pill">
+                <Icon name="exit" /> {{ isLeaving ? 'Leaving…' : 'Leave Room' }}
             </button>
+            <p v-if="leaveFailed" class="leave-error" role="alert">
+                Could not send the leave request. Check your connection and try again.
+            </p>
         </div>
 
         <div class="grid">
@@ -133,6 +156,11 @@ const topbar = computed(() => {
     padding: 10px 18px;
     font-weight: 800;
     font-size: 16px;
+}
+
+.leave-error {
+    flex-basis: 100%;
+    color: #a62c40;
 }
 
 .grid {
