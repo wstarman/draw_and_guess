@@ -69,12 +69,18 @@ export interface StrokePayload {
     points: Point[]; // batch points (e.g. every ~50ms), not one per packet
 }
 
+export interface FillPayload {
+    type: "fill";
+    color: string;
+    point: Point; // where the bucket was clicked (0..1)
+}
+
 export interface ClearPayload {
     type: "clear";
 }
 
 /** Used in both directions (client → server and server → client). */
-export type DrawPayload = StrokePayload | ClearPayload;
+export type DrawPayload = StrokePayload | FillPayload | ClearPayload;
 
 // ───────────────────────── Client → Server payloads ─────────────────────────
 

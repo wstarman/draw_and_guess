@@ -1,8 +1,8 @@
-import type { DrawAction } from './types'
+import type { DrawPayload } from '@/net/protocol'
 
 // The contract: event name -> payload type
 type Events = {
-    draw: DrawAction
+    draw: DrawPayload
 }
 
 type Handler<K extends keyof Events> = (payload: Events[K]) => void
