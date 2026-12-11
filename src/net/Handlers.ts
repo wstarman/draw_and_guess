@@ -62,6 +62,7 @@ function handleStateChanged(data: StateChangedPayload): void {
 
         case "selecting":
 
+            Game.answer.value = "";
             Game.isDrawer.value = data.isDrawer;
             if (data.isDrawer) {
                 Game.wordChoices.value = data.wordChoices.map((c) => c.word);
@@ -74,13 +75,14 @@ function handleStateChanged(data: StateChangedPayload): void {
 
         case "drawing":
             Game.isDrawer.value = data.isDrawer;
+            // The drawer's hint is the full word, even when the server picked it automatically
+            if (data.isDrawer) Game.answer.value = data.hint;
             Game.gameState.value = data.isDrawer ? GameState.drawing : GameState.guessing;
             break;
 
         case "settling":
             Game.scoreDeltas.value = data.scores;
             Game.gameState.value = GameState.revealing; // drawer's canvas closes with the state change
-            Game.answer.value = data.answer;
             break;
 
         case "awarding":
@@ -123,9 +125,15 @@ const errorText: Record<ErrorCode, string> = {
     NICKNAME_INVALID: "The nickname must be 1 to 12 characters.",
     NOT_HOST: "Only the host can start the game.",
     NOT_ENOUGH_PLAYERS: "At least 2 players are needed to start.",
+    ROOMS_EXHAUSTED: "No rooms are available right now. Please try again later.",
+    INVALID_PACKET: "Something went wrong while sending. Please try again.",
+    INVALID_ACTION: "You can't do that right now.",
 };
+
 
 function handleError(data: ErrorPayload): void {
     console.error("[server error]", data.code, data.message);
+    // These mean the frontend sent something wrong or too late; the player can't fix them
+    if (data.code === "INVALID_PACKET" || data.code === "INVALID_ACTION") return;
     alert(data.message ?? errorText[data.code]);
 }

@@ -21,8 +21,10 @@ export type ErrorCode =
     | "GAME_STARTED"
     | "NICKNAME_INVALID"
     | "NOT_HOST"
-    | "NOT_ENOUGH_PLAYERS";
-
+    | "NOT_ENOUGH_PLAYERS"
+    | "ROOMS_EXHAUSTED"
+    | "INVALID_PACKET"
+    | "INVALID_ACTION";
 /** (proposed) Client counts down locally; sent with every stateChanged. */
 export interface TimerInfo {
     remainingSec: number;
@@ -176,7 +178,6 @@ export interface ScoreDelta {
 export interface SettlingState extends StateBase {
     state: "settling";
     scores: ScoreDelta[];
-    answer: string;
     /** Only sent to the drawer. */
     canvas?: "close";
 }
