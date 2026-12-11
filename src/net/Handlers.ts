@@ -109,12 +109,12 @@ function handleDraw(data: DrawPayload): void {
 }
 
 function handleChat(data: ChatReceivePayload): void {
-    Game.messages.value.push(data);
-
     // The answer is announced as a game message, e.g. "answer:apple"
     if (data.kind === "game" && data.text.startsWith("answer:")) {
         Game.answer.value = data.text.slice("answer:".length);
+        return;
     }
+    Game.messages.value.push(data);
 }
 
 const errorText: Record<ErrorCode, string> = {
