@@ -12,8 +12,8 @@ const canvasEl = ref<HTMLCanvasElement | null>(null)
 const boardEl = ref<HTMLElement | null>(null)
 
 // Status of tools
-// const currentTool = ref<'pen' | 'eraser' | 'bucket'>('pen')
-const currentTool = ref<'pen' | 'eraser'>('pen')
+const currentTool = ref<'pen' | 'eraser' | 'bucket'>('pen')
+// const currentTool = ref<'pen' | 'eraser'>('pen')
 const currentColor = ref(colors[0])
 const sizeIndex = ref(0)
 
@@ -40,7 +40,7 @@ function toNormalizedPoint(x: number, y: number): NormalizedPoint {
 
 // Flush buffered points to backend via GameTransport
 function flushPoints() {
-  if (pointBuffer.length === 0) return
+  if (pointBuffer.length === 0 || currentTool.value === 'bucket') return
 
   // If still drawing and only holding the carry-over point from last flush, skip sending
   if (isDrawing && pointBuffer.length < 2) return
@@ -114,17 +114,17 @@ function startDraw(e: PointerEvent) {
   if (!ctx || !canvasEl.value) return
   const [x, y] = getCoordinates(e)
 
-  // If the paint bucket tool is selected, apply color immediately and exit
-  //   if (currentTool.value === 'bucket') {
-  //     floodFill(x, y, currentColor.value ?? '#2d2a5e')
+  //If the paint bucket tool is selected, apply color immediately and exit
+  if (currentTool.value === 'bucket') {
+    floodFill(x, y, currentColor.value ?? '#2d2a5e')
 
-  //     NetManager.send('draw', {
-  //       type: 'fill',
-  //       color: currentColor.value ?? '#2d2a5e',
-  //       point: toNormalizedPoint(x, y),
-  //     })
-  //     return
-  //   }
+    NetManager.send('draw', {
+      type: 'fill',
+      color: currentColor.value ?? '#2d2a5e',
+      point: toNormalizedPoint(x, y),
+    })
+    return
+  }
 
   isDrawing = true
   canvasEl.value.setPointerCapture(e.pointerId)
@@ -178,7 +178,7 @@ function clearBoard() {
   // Send clear command per API spec
   NetManager.send('draw', { type: 'clear' })
 }
-/*
+
 // Convert a Hex color code into numerical [R, G, B, A] values
 function hexToRgba(hex: string): [number, number, number, number] {
   const cleanHex = hex.replace('#', '')
@@ -246,7 +246,6 @@ function floodFill(startX: number, startY: number, fillColorHex: string) {
   }
   ctx.putImageData(imageData, 0, 0)
 }
-*/
 
 let resizeObserver: ResizeObserver | null = null
 
@@ -295,14 +294,14 @@ onBeforeUnmount(() => {
         >
           <Icon name="eraser" />
         </button>
-        <!-- <button
+        <button
           class="tool"
           :class="{ on: currentTool === 'bucket' }"
           @click="currentTool = 'bucket'"
           title="bucket"
         >
           <Icon name="bucket" />
-        </button> -->
+        </button>
 
         <button class="tool" @click="changeSize" :title="'Brush size: ' + sizes[sizeIndex]">
           <span
